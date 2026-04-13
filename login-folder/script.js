@@ -29,7 +29,8 @@ function login() {
         alert("Login successful!");
 
         // CHANGE THIS PATH IF NEEDED
-        window.location.href = "../home-folder/homepage.html";
+        window.location.href = "../home-folder/index.html";
+
 
     } else {
         alert("Invalid username or password!");
