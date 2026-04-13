@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Saved Pages Preview</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap');
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: #0583f2;
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    .pg {
+      display: none;
+      min-height: calc(100vh - 48px);
+      background: #0583f2;
+      border-radius: 10px;
+      padding: 36px 48px 48px;
+    }
+
+    .pg.active {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-bottom: 28px;
+    }
+
+    .topbar-btn {
+      font-family: 'Poppins', sans-serif;
+      font-weight: 800;
+      font-size: 12px;
+      border-radius: 10px;
+      padding: 9px 18px;
+      cursor: pointer;
+      border: none;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.15s, opacity 0.15s;
+    }
+
+    .topbar-btn:hover {
+      transform: scale(1.04);
+    }
+
+    .saved-link-btn {
+      background: rgba(255, 255, 255, 0.18);
+      color: #fff;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+    }
+
+    .save-btn {
+      background: #fff;
+      color: #0583f2;
+    }
+
+    .content-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 48px;
+      flex: 1;
+    }
+
+    .left-col {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .pg-title {
+      font-family: 'Poppins', sans-serif;
+      font-weight: 800;
+      font-size: 36px;
+      color: #fff;
+      outline: none;
+      background: transparent;
+      border: none;
+      caret-color: #fff;
+      width: 100%;
+      min-height: 50px;
+      margin-bottom: 14px;
+      word-break: break-word;
+      line-height: 1.2;
+    }
+
+    .pg-title:empty::before {
+      content: 'Untitled';
+      color: rgba(255, 255, 255, 0.25);
+      pointer-events: none;
+    }
+
+    .pg-body {
+      font-family: 'Poppins', sans-serif;
+      font-weight: 800;
+      font-size: 14px;
+      color: rgba(255, 255, 255, 0.88);
+      line-height: 1.8;
+      outline: none;
+      background: transparent;
+      border: none;
+      caret-color: #fff;
+      width: 100%;
+      min-height: 160px;
+      flex: 1;
+      word-break: break-word;
+    }
+
+    .pg-body:empty::before {
+      content: 'Start writing...';
+      color: rgba(255, 255, 255, 0.25);
+      pointer-events: none;
+    }
+
+    .right-col {
+      flex-shrink: 0;
+      width: 240px;
+      position: relative;
+      padding-top: 56px;
+      padding-bottom: 40px;
+    }
+
+    .polaroid {
+      background: #f0ece0;
+      padding: 10px 10px 52px;
+      border-radius: 4px;
+      box-shadow: 6px 10px 28px rgba(0, 0, 0, 0.28);
+      transform: rotate(-5deg);
+      position: relative;
+      width: 200px;
+      margin: 0 auto;
+      transition: transform 0.25s;
+      z-index: 2;
+    }
+
+    .polaroid:hover {
+      transform: rotate(0deg) scale(1.02);
+    }
+
+    .deco-clip {
+      position: absolute;
+      top: -50px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+    }
+
+    .photo-frame {
+      width: 100%;
+      height: 200px;
+      background: #b8ccaa;
+      border-radius: 2px;
+      overflow: hidden;
+      position: relative;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .photo-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      position: absolute;
+      inset: 0;
+      display: none;
+    }
+
+    .upload-hint {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: transparent;
+      z-index: 2;
+      transition: opacity 0.2s, background 0.2s;
+    }
+
+    .upload-hint p {
+      font-family: 'Poppins', sans-serif;
+      font-size: 11px;
+      font-weight: 800;
+      color: #fff;
+      text-align: center;
+    }
+
+    .photo-frame.has-image .upload-hint {
+      opacity: 0;
+    }
+
+    .photo-frame.has-image:hover .upload-hint {
+      opacity: 1;
+      background: rgba(0, 0, 0, 0.3);
+    }
+
+    #file-input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+      z-index: 3;
+    }
+
+    .photo-caption {
+      position: absolute;
+      bottom: 12px;
+      left: 10px;
+      right: 10px;
+      font-family: 'Poppins', sans-serif;
+      font-weight: 800;
+      font-size: 13px;
+      color: #2a2a2a;
+      text-align: center;
+      outline: none;
+      min-height: 22px;
+    }
+
+    .photo-caption:empty::before {
+      content: 'Add caption...';
+      color: #bbb;
+      pointer-events: none;
+    }
+
+    .deco-star {
+      position: absolute;
+      top: 40px;
+      right: 8px;
+      color: #e8894a;
+      font-size: 24px;
+      z-index: 10;
+    }
+
+    .deco-dot {
+      position: absolute;
+      width: 13px;
+      height: 13px;
+      background: #4caf50;
+      border-radius: 50%;
+      bottom: 52px;
+      right: 14px;
+      z-index: 5;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      background: #fff;
+      color: #0583f2;
+      font-family: 'Poppins', sans-serif;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 12px 24px;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+      transform: translateY(80px);
+      opacity: 0;
+      transition: all 0.3s;
+      z-index: 999;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    .saved-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 40px;
+      gap: 16px;
+    }
+
+    .saved-heading {
+      font-family: 'Poppins', sans-serif;
+      font-weight: 800;
+      font-size: 34px;
+      color: #fff;
+    }
+
+    .back-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: 'Poppins', sans-serif;
+      font-weight: 800;
+      font-size: 13px;
+      color: #fff;
+      background: rgba(255, 255, 255, 0.15);
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      border-radius: 10px;
+      padding: 9px 18px;
+      cursor: pointer;
+      transition: background 0.18s, transform 0.15s;
+    }
+
+    .back-btn:hover {
+      background: rgba(255, 255, 255, 0.25);
+      transform: translateX(-2px);
+    }
+
+    .pages-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .page-card {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      border-radius: 14px;
+      padding: 18px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      transition: background 0.18s;
+    }
+
+    .page-card:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .card-left {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .card-name {
+      font-family: 'Poppins', sans-serif;
+      font-weight: 800;
+      font-size: 17px;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-date {
+      font-family: 'Poppins', sans-serif;
+      font-weight: 400;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.5);
+    }
+
+    .card-preview {
+      font-family: 'Poppins', sans-serif;
+      font-weight: 400;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.7);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 400px;
+    }
+
+    .card-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .action-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+
+    .action-btn:hover {
+      transform: scale(1.12);
+    }
+
+    .btn-read {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .btn-edit {
+      background: rgba(255, 220, 0, 0.25);
+    }
+
+    .btn-del {
+      background: rgba(255, 60, 60, 0.25);
+    }
+
+    .action-btn svg {
+      width: 17px;
+      height: 17px;
+      stroke: #fff;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      min-height: 300px;
+      color: rgba(255, 255, 255, 0.35);
+      font-family: 'Poppins', sans-serif;
+      font-weight: 800;
+      font-size: 15px;
+      text-align: center;
+      line-height: 1.7;
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      padding: 24px;
+    }
+
+    .modal-box {
+      background: #fff;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 520px;
+      max-height: 78vh;
+      overflow-y: auto;
+      padding: 26px 28px;
+      position: relative;
+    }
+
+    .modal-sm {
+      max-width: 360px;
+    }
+
+    .modal-hd {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .modal-ttl {
+      font-family: 'Poppins', sans-serif;
+      font-weight: 800;
+      font-size: 20px;
+      color: #111;
+      line-height: 1.3;
+    }
+
+    .modal-cls {
+      background: none;
+      border: none;
+      font-size: 17px;
+      color: #888;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+
+    .modal-cls:hover {
+      background: #f0f0f0;
+      color: #333;
+    }
+
+    .modal-content {
+      font-family: 'Poppins', sans-serif;
+      font-weight: 400;
+      font-size: 14px;
+      color: #333;
+      line-height: 1.8;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .edit-form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .edit-input {
+      font-family: 'Poppins', sans-serif;
+      font-weight: 800;
+      font-size: 15px;
+      color: #111;
+      border: 2px solid #e0e0e0;
+      border-radius: 10px;
+      padding: 10px 14px;
+      outline: none;
+      width: 100%;
+    }
+
+    .edit-input:focus,
+    .edit-ta:focus {
+      border-color: #0583f2;
+    }
+
+    .edit-ta {
+      font-family: 'Poppins', sans-serif;
+      font-size: 13px;
+      color: #333;
+      border: 2px solid #e0e0e0;
+      border-radius: 10px;
+      padding: 10px 14px;
+      outline: none;
+      resize: vertical;
+      min-height: 130px;
+      width: 100%;
+      line-height: 1.7;
+    }
+
+    .save-edit {
+      font-family: 'Poppins', sans-serif;
+      font-weight: 800;
+      font-size: 13px;
+      color: #fff;
+      background: #0583f2;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 24px;
+      cursor: pointer;
+      align-self: flex-end;
+    }
+
+    .save-edit:hover {
+      background: #0470d1;
+    }
+
+    .del-msg {
+      font-family: 'Poppins', sans-serif;
+      font-weight: 800;
+      font-size: 15px;
+      color: #222;
+      text-align: center;
+      margin-bottom: 22px;
+      line-height: 1.5;
+    }
+
+    .del-actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .btn-cancel,
+    .btn-delete {
+      font-family: 'Poppins', sans-serif;
+      font-weight: 800;
+      font-size: 13px;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 22px;
+      cursor: pointer;
+    }
+
+    .btn-cancel {
+      color: #555;
+      background: #f0f0f0;
+    }
+
+    .btn-cancel:hover {
+      background: #e0e0e0;
+    }
+
+    .btn-delete {
+      color: #fff;
+      background: #e53935;
+    }
+
+    .btn-delete:hover {
+      background: #c62828;
+    }
+
+    @media (max-width: 860px) {
+      body {
+        padding: 14px;
+      }
+
+      .pg {
+        min-height: calc(100vh - 28px);
+        padding: 24px 20px 28px;
+      }
+
+      .content-row {
+        flex-direction: column;
+        gap: 28px;
+      }
+
+      .right-col {
+        width: 100%;
+        padding-top: 20px;
+        padding-bottom: 14px;
+      }
+
+      .polaroid {
+        margin-left: auto;
+        margin-right: auto;
+      }
+
+      .saved-header,
+      .page-card {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .card-actions {
+        justify-content: flex-end;
+      }
+
+      .card-preview {
+        max-width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="pg active" id="main-pg">
+    <div class="topbar">
+      <button class="topbar-btn saved-link-btn" id="go-saved">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+        Saved Pages
+      </button>
+      <button class="topbar-btn save-btn" id="save-btn">Save Page</button>
+    </div>
+    <div class="content-row">
+      <div class="left-col">
+        <div class="pg-title" id="main-title" contenteditable="true" spellcheck="false"></div>
+        <div class="pg-body" id="main-body" contenteditable="true" spellcheck="false"></div>
+      </div>
+      <div class="right-col">
+        <div class="deco-star">✦</div>
+        <div class="polaroid">
+          <div class="deco-clip">
+            <svg width="46" height="64" viewBox="0 0 52 70" fill="none">
+              <path d="M26 6 C14 6 10 16 10 24 L10 52 C10 62 17 68 26 68 C35 68 42 62 42 52 L42 20 C42 13 37 9 31 9 C25 9 20 13 20 20 L20 50 C20 54 22 57 26 57 C30 57 32 54 32 50 L32 20" stroke="#C4A882" stroke-width="4.5" stroke-linecap="round" fill="none"></path>
+            </svg>
+          </div>
+          <div class="photo-frame" id="photo-frame">
+            <img id="preview-img" alt="" />
+            <div class="upload-hint">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+              <p>Click to upload photo</p>
+            </div>
+            <input type="file" id="file-input" accept="image/*" />
+          </div>
+          <div class="photo-caption" id="photo-caption" contenteditable="true" spellcheck="false"></div>
+        </div>
+        <div class="deco-dot"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pg" id="saved-pg">
+    <div class="saved-header">
+      <h1 class="saved-heading">Saved Pages</h1>
+      <button class="back-btn" id="back-btn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        Back
+      </button>
+    </div>
+    <div class="pages-list" id="pages-list"></div>
+    <div class="empty-state" id="empty-state" style="display: none;">
+      <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+      <p>No saved pages yet.<br />Write something and hit Save!</p>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="read-modal" style="display: none;">
+    <div class="modal-box">
+      <div class="modal-hd">
+        <h2 class="modal-ttl" id="read-title"></h2>
+        <button class="modal-cls" id="read-close">✕</button>
+      </div>
+      <div class="modal-content" id="read-body"></div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="edit-modal" style="display: none;">
+    <div class="modal-box">
+      <div class="modal-hd">
+        <h2 class="modal-ttl">Edit Page</h2>
+        <button class="modal-cls" id="edit-close">✕</button>
+      </div>
+      <div class="edit-form">
+        <input class="edit-input" id="edit-title-inp" placeholder="Page title..." />
+        <textarea class="edit-ta" id="edit-body-inp" placeholder="Page content..."></textarea>
+        <button class="save-edit" id="save-edit-btn">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="del-modal" style="display: none;">
+    <div class="modal-box modal-sm">
+      <p class="del-msg">Delete this page?<br />This cannot be undone.</p>
+      <div class="del-actions">
+        <button class="btn-cancel" id="del-cancel">Cancel</button>
+        <button class="btn-delete" id="del-confirm">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">✓ Page saved!</div>
+
+  <script>
+    const STORAGE_KEY = 'saved-pages-preview-data';
+    let pages = [];
+    let editIdx = null;
+    let delIdx = null;
+    let toastTimer = null;
+
+    function escH(value) {
+      return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function fmtDate(iso) {
+      const d = new Date(iso);
+      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+        ' · ' +
+        d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.add('show');
+      window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+
+    function persistPages() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(pages));
+    }
+
+    function loadPages() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        pages = saved ? JSON.parse(saved) : [];
+      } catch (error) {
+        pages = [];
+      }
+    }
+
+    function switchTo(pageId) {
+      document.querySelectorAll('.pg').forEach((page) => page.classList.remove('active'));
+      document.getElementById(pageId).classList.add('active');
+      if (pageId === 'saved-pg') {
+        renderSaved();
+      }
+    }
+
+    function getMainDraft() {
+      return {
+        title: document.getElementById('main-title').innerText.trim(),
+        body: document.getElementById('main-body').innerText.trim(),
+        caption: document.getElementById('photo-caption').innerText.trim(),
+        image: document.getElementById('preview-img').src || ''
+      };
+    }
+
+    function resetComposer() {
+      const previewImage = document.getElementById('preview-img');
+      const photoFrame = document.getElementById('photo-frame');
+      document.getElementById('main-title').innerText = '';
+      document.getElementById('main-body').innerText = '';
+      document.getElementById('photo-caption').innerText = '';
+      document.getElementById('file-input').value = '';
+      previewImage.removeAttribute('src');
+      previewImage.style.display = 'none';
+      photoFrame.classList.remove('has-image');
+      document.getElementById('main-title').focus();
+    }
+
+    function renderSaved() {
+      const list = document.getElementById('pages-list');
+      const empty = document.getElementById('empty-state');
+      list.innerHTML = '';
+
+      if (pages.length === 0) {
+        empty.style.display = 'flex';
+        return;
+      }
+
+      empty.style.display = 'none';
+      [...pages].reverse().forEach((page, reverseIndex) => {
+        const idx = pages.length - 1 - reverseIndex;
+        const previewText = page.body
+          ? page.body.replace(/\n/g, ' ').slice(0, 70) + (page.body.length > 70 ? '...' : '')
+          : 'No content';
+
+        const card = document.createElement('div');
+        card.className = 'page-card';
+        card.innerHTML = `
+          <div class="card-left">
+            <span class="card-name">${escH(page.title)}</span>
+            <span class="card-date">${fmtDate(page.savedAt)}</span>
+            <span class="card-preview">${escH(previewText)}</span>
+          </div>
+          <div class="card-actions">
+            <button class="action-btn btn-read" data-i="${idx}" title="View">
+              <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            </button>
+            <button class="action-btn btn-edit" data-i="${idx}" title="Edit">
+              <svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+            </button>
+            <button class="action-btn btn-del" data-i="${idx}" title="Delete">
+              <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4h6v2"></path></svg>
+            </button>
+          </div>
+        `;
+        list.appendChild(card);
+      });
+
+      list.querySelectorAll('.btn-read').forEach((btn) => btn.addEventListener('click', () => openRead(Number(btn.dataset.i))));
+      list.querySelectorAll('.btn-edit').forEach((btn) => btn.addEventListener('click', () => openEdit(Number(btn.dataset.i))));
+      list.querySelectorAll('.btn-del').forEach((btn) => btn.addEventListener('click', () => openDel(Number(btn.dataset.i))));
+    }
+
+    function openRead(index) {
+      const page = pages[index];
+      document.getElementById('read-title').textContent = page.title || 'Untitled';
+      document.getElementById('read-body').textContent = page.body || '(No content)';
+      document.getElementById('read-modal').style.display = 'flex';
+    }
+
+    function openEdit(index) {
+      editIdx = index;
+      const page = pages[index];
+      document.getElementById('edit-title-inp').value = page.title || '';
+      document.getElementById('edit-body-inp').value = page.body || '';
+      document.getElementById('edit-modal').style.display = 'flex';
+      document.getElementById('edit-title-inp').focus();
+    }
+
+    function openDel(index) {
+      delIdx = index;
+      document.getElementById('del-modal').style.display = 'flex';
+    }
+
+    document.getElementById('save-btn').addEventListener('click', () => {
+      const draft = getMainDraft();
+      if (!draft.title && !draft.body) {
+        showToast('Nothing to save!');
+        return;
+      }
+
+      pages.push({
+        title: draft.title || 'Untitled',
+        body: draft.body,
+        caption: draft.caption,
+        image: draft.image,
+        savedAt: new Date().toISOString()
+      });
+      persistPages();
+      showToast('✓ Page saved!');
+      resetComposer();
+    });
+
+    document.getElementById('go-saved').addEventListener('click', () => switchTo('saved-pg'));
+    document.getElementById('back-btn').addEventListener('click', () => switchTo('main-pg'));
+
+    document.getElementById('read-close').addEventListener('click', () => {
+      document.getElementById('read-modal').style.display = 'none';
+    });
+
+    document.getElementById('read-modal').addEventListener('click', (event) => {
+      if (event.target.id === 'read-modal') {
+        event.target.style.display = 'none';
+      }
+    });
+
+    document.getElementById('edit-close').addEventListener('click', () => {
+      document.getElementById('edit-modal').style.display = 'none';
+    });
+
+    document.getElementById('edit-modal').addEventListener('click', (event) => {
+      if (event.target.id === 'edit-modal') {
+        event.target.style.display = 'none';
+      }
+    });
+
+    document.getElementById('save-edit-btn').addEventListener('click', () => {
+      if (editIdx === null) {
+        return;
+      }
+
+      pages[editIdx].title = document.getElementById('edit-title-inp').value.trim() || 'Untitled';
+      pages[editIdx].body = document.getElementById('edit-body-inp').value;
+      pages[editIdx].savedAt = new Date().toISOString();
+      persistPages();
+      document.getElementById('edit-modal').style.display = 'none';
+      renderSaved();
+      editIdx = null;
+    });
+
+    document.getElementById('del-cancel').addEventListener('click', () => {
+      document.getElementById('del-modal').style.display = 'none';
+      delIdx = null;
+    });
+
+    document.getElementById('del-modal').addEventListener('click', (event) => {
+      if (event.target.id === 'del-modal') {
+        event.target.style.display = 'none';
+        delIdx = null;
+      }
+    });
+
+    document.getElementById('del-confirm').addEventListener('click', () => {
+      if (delIdx === null) {
+        return;
+      }
+
+      pages.splice(delIdx, 1);
+      persistPages();
+      document.getElementById('del-modal').style.display = 'none';
+      renderSaved();
+      delIdx = null;
+    });
+
+    const fileInput = document.getElementById('file-input');
+    const previewImage = document.getElementById('preview-img');
+    const photoFrame = document.getElementById('photo-frame');
+
+    fileInput.addEventListener('change', (event) => {
+      const file = event.target.files[0];
+      if (!file) {
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (loadEvent) => {
+        previewImage.src = loadEvent.target.result;
+        previewImage.style.display = 'block';
+        photoFrame.classList.add('has-image');
+      };
+      reader.readAsDataURL(file);
+    });
+
+    const mainTitle = document.getElementById('main-title');
+    mainTitle.focus();
+
+    mainTitle.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        document.getElementById('main-body').focus();
+      }
+    });
+
+    mainTitle.addEventListener('input', () => {
+      if (mainTitle.innerText.includes('\n')) {
+        mainTitle.innerText = mainTitle.innerText.replace(/\n/g, '');
+      }
+    });
+
+    loadPages();
+  </script>
+</body>
+</html>

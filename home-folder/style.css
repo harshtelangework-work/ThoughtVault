@@ -1,0 +1,145 @@
+h1{
+    margin: 0;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding-top: 50px;
+    font-family: 'Poppins','san-serif';
+    font-weight: 900;
+    color: white;
+    text-align: center;
+}
+body{
+    background-color: #0074FF;
+}
+body {
+  overflow-x: hidden;
+  overflow-y: hidden;
+  
+}
+p{
+    text-align: center;
+    color: white;
+    font-family: 'Poppins','san-serif';
+    padding-top: 120px;
+    margin-top: -80px; /*moves up*/
+}
+.highlight{
+    color:#F2BB16
+}
+.main-img{
+    display: block;
+    margin: -30px auto;/* centers it below paragraph */
+    width: 600px;/* adjust size */
+    border-radius: 10px;/* optional styling */
+    
+}
+.main-img:hover {
+  transform: scale(1.05);
+  transition: 0.3s;
+}
+.start-btn {
+  display: block;
+  margin: -30px auto; /* centers horizontally */
+  position: relative;
+  left: 15px; /* 👉 move right */
+
+  background-color: #F2BB16;
+  color: black;
+  border: none;
+  padding: 8px 18px;
+  border-radius: 20px;
+
+  font-family: 'Poppins', sans-serif;
+  font-size: 14px;
+  font-weight: 800;
+
+  cursor: pointer;
+}
+.highlight1 {
+  background-color: #F2BB16;
+  color: black;
+
+  padding: 3px 6px;
+  border-radius: 0px;
+}
+.highlight2 {
+  background-color: #F2BB16;
+  color: black;
+
+  padding: 3px 6px;
+  border-radius: 0px;
+}
+.corner-img {
+  position: absolute;
+  top: 350px;
+  left: -40px;
+
+  width: 350px; /* adjust size */
+  transform: rotate(75deg); /* rotates 20 degrees */
+}
+.corner-img1 {
+  position: absolute;
+  top: 0px;
+  right: -40px;
+
+  width: 350px; /* adjust size */
+  transform: rotate(45deg); /* rotates 20 degrees */
+  
+  transform: scaleX(1);
+}
+.go-box {
+  background-color: #BFF205; /* box color */
+  color: black;
+
+  padding: 12px 25px;
+  border-radius: 25px; /* 🔥 circular edges */
+
+  font-family: 'Poppins', sans-serif;
+  font-weight: 700;
+  font-size: 16px;
+
+  display: inline-block;
+  margin: 20px auto;
+}
+.go-box {
+  background-color: #BFF205;
+  color: black;
+
+  padding: 12px 25px;
+  border-radius: 25px;
+
+  font-family: 'Poppins', sans-serif;
+  font-weight: 700;
+
+  display: inline-block;
+
+  position: relative;
+  top: -350px; /* move up */
+  left: 60px; /* 👉 move right */
+  transform: rotate(-10deg); /* rotate */
+}
+.yay-box {
+  background-color: #F25430; /* 🔥 new color */
+  color: white;
+
+  padding: 12px 25px;
+  border-radius: 25px;
+
+  font-family: 'Poppins', sans-serif;
+  font-weight: 700;
+
+  display: inline-block;
+
+  position: relative;
+  top: -30px;   /* move up */
+  left: 1200px;   /* move right */
+
+  transform: rotate(10deg); /* opposite tilt */
+}
+a {
+  text-decoration: none;
+}
+.start-link {
+  text-decoration: none;
+}
